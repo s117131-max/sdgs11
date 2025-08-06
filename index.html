@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>永續城鄉大挑戰</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f0f9f1;
+    }
+    header {
+      background-color: #4CAF50;
+      color: white;
+      padding: 10px 20px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+    .container {
+      padding: 20px;
+    }
+    .game-board {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .column {
+      width: 45%;
+      display: flex;
+      flex-direction: column;
+    }
+    .item {
+      padding: 10px;
+      margin: 10px 0;
+      background-color: #e0ffe0;
+      border: 1px solid #ccc;
+      cursor: pointer;
+      position: relative;
+      z-index: 2;
+    }
+    .matched {
+      background-color: #a0e0a0;
+    }
+    .button {
+      display: none;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      background-color: #f44336;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      margin-top: 10px; /* Added some spacing */
+    }
+    #retry {
+      background-color: #f44336;
+    }
+    #next-level {
+      background-color: #4CAF50;
+      display: none; /* Initially hide the button */
+    }
+    #success {
+      font-size: 24px;
+      color: #4CAF50;
+      font-weight: bold;
+      display: none;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+  <header>永續城鄉大挑戰</header>
+  <div class="container">
+    <div class="game-board" id="game-board">
+      <canvas id="canvas"></canvas>
+      <div class="column" id="left-column">
+        <div class="item" data-id="1">公車、捷運等大眾運輸</div>
+        <div class="item" data-id="2">社區綠地與公園</div>
+        <div class="item" data-id="3">老舊建築的整修</div>
+        <div class="item" data-id="4">無障礙設施</div>
+        <div class="item" data-id="5">都市垃圾分類</div>
+      </div>
+      <div class="column" id="right-column">
+        <div class="item" data-id="5">提升廢棄物管理效率</div>
+        <div class="item" data-id="2">提供居民休憩與生態空間</div>
+        <div class="item" data-id="4">保障弱勢族群出行便利</div>
+        <div class="item" data-id="1">減少碳排與交通壅塞</div>
+        <div class="item" data-id="3">改善居住安全與環境</div>
+      </div>
+    </div>
+    <button class="button" id="retry">重新挑戰</button>
+    <div id="success">🎉 闖關成功！你已完成所有配對！</div>
+    <button class="button" id="next-level">前往下一關</button> </div>
+  <script>
+    let firstSelection = null;
+    let connections = [];
+    const items = document.querySelectorAll('.item');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const board = document.getElementById('game-board');
+
+    function resizeCanvas() {
+      canvas.width = board.offsetWidth;
+      canvas.height = board.offsetHeight;
+      drawLines();
+    }
+
+    function getEndpoint(element, isLeft) {
+      const rect = element.getBoundingClientRect();
+      const boardRect = board.getBoundingClientRect();
+      return {
+        x: (isLeft ? rect.right : rect.left) - boardRect.left,
+        y: rect.top + rect.height / 2 - boardRect.top
+      };
+    }
+
+    function drawLines() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      connections.forEach(pair => {
+        const start = getEndpoint(pair.left, true);
+        const end = getEndpoint(pair.right, false);
+        ctx.beginPath();
+        ctx.moveTo(start.x, start.y);
+        ctx.lineTo(end.x, end.y);
+        ctx.strokeStyle = '#4CAF50';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    items.forEach(item => {
+      item.addEventListener('click', () => {
+        if (item.classList.contains('matched')) return;
+
+        if (!firstSelection) {
+          firstSelection = item;
+          item.style.backgroundColor = '#ffd';
+        } else {
+          const secondSelection = item;
+
+          if (firstSelection.parentElement !== secondSelection.parentElement) {
+            const leftItem = firstSelection.parentElement.id === 'left-column' ? firstSelection : secondSelection;
+            const rightItem = firstSelection.parentElement.id === 'right-column' ? firstSelection : secondSelection;
+            connections.push({
+              left: leftItem,
+              right: rightItem,
+              correct: leftItem.dataset.id === rightItem.dataset.id
+            });
+            leftItem.classList.add('matched');
+            rightItem.classList.add('matched');
+            leftItem.style.backgroundColor = '';
+            rightItem.style.backgroundColor = '';
+            drawLines();
+
+            if (connections.length === 5) {
+              const allCorrect = connections.every(conn => conn.correct);
+              if (allCorrect) {
+                document.getElementById('success').style.display = 'block';
+                document.getElementById('next-level').style.display = 'inline-block'; // Show the new button
+              } else {
+                document.getElementById('retry').style.display = 'inline-block';
+              }
+            }
+          }
+
+          firstSelection.style.backgroundColor = '';
+          firstSelection = null;
+        }
+      });
+    });
+
+    document.getElementById('retry').addEventListener('click', () => {
+      location.reload();
+    });
+
+    // Added the event listener for the new button
+    document.getElementById('next-level').addEventListener('click', () => {
+      window.location.href = 'level.html';
+    });
+  </script>
+</body>
+</html>
